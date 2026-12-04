@@ -1,0 +1,95 @@
+<?php
+
+/*
+ * This file is part of the Sylius package.
+ *
+ * (c) Sylius Sp. z o.o.
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Tests\Sylius\AdminMcpServerPlugin\Unit\OAuth\Registration;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Sylius\AdminMcpServerPlugin\OAuth\Registration\RedirectUriValidator;
+
+final class RedirectUriValidatorTest extends TestCase
+{
+    #[DataProvider('provideInvalidRedirectUris')]
+    public function testRejectsInvalidRedirectUri(mixed $redirectUri): void
+    {
+        self::assertFalse((new RedirectUriValidator())->isValid($redirectUri));
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function provideInvalidRedirectUris(): iterable
+    {
+        yield 'javascript' => ['javascript:alert(document.domain)//'];
+        yield 'javascript mixed case' => ['JaVaScRiPt:alert(1)//'];
+        yield 'javascript with authority' => ['javascript://x/%0aalert(1)'];
+        yield 'javascript with numeric body' => ['javascript:1/alert(1)'];
+        yield 'javascript with leading space' => [' javascript:alert(1)//'];
+        yield 'javascript with trailing newline' => ["javascript:alert(1)//\n"];
+        yield 'javascript with tab inside scheme' => ["java\tscript:alert(1)//"];
+        yield 'javascript with null byte' => ["java\0script:alert(1)//"];
+        yield 'javascript with leading non-breaking space' => ["\u{00A0}javascript:alert(1)//"];
+        yield 'javascript with zero width space in scheme' => ["javascript\u{200B}:alert(1)//"];
+        yield 'javascript as html entity' => ['javascript&colon;alert(1)'];
+        yield 'data' => ['data:text/html,<script>alert(1)</script>'];
+        yield 'vbscript' => ['vbscript:msgbox(1)'];
+        yield 'file' => ['file:///etc/passwd'];
+        yield 'blob' => ['blob:https://example.com/uuid'];
+        yield 'filesystem' => ['filesystem:https://example.com/temporary/x'];
+        yield 'about' => ['about:blank'];
+        yield 'view-source' => ['view-source:https://example.com'];
+        yield 'jar' => ['jar:https://example.com/x.jar!/'];
+        yield 'relative' => ['x'];
+        yield 'absolute path' => ['/callback'];
+        yield 'scheme relative' => ['//evil.example.com/callback'];
+        yield 'https without host' => ['https:/callback'];
+        yield 'https with empty authority' => ['https://'];
+        yield 'https with backslashes' => ['https:\\\\evil.example.com'];
+        yield 'https with fragment' => ['https://client.example.com/callback#fragment'];
+        yield 'https with space' => ['https://client.example.com/call back'];
+        yield 'private use scheme with fragment' => ['intent://x#Intent;end'];
+        yield 'http on public host' => ['http://evil.example.com/callback'];
+        yield 'http on private network' => ['http://192.168.1.10:8080/callback'];
+        yield 'http on loopback lookalike' => ['http://127.0.0.1.evil.example.com/callback'];
+        yield 'http on localhost lookalike' => ['http://localhost.evil.example.com/callback'];
+        yield 'http with loopback as userinfo' => ['http://127.0.0.1@evil.example.com/callback'];
+        yield 'http on shortened loopback' => ['http://127.1/callback'];
+        yield 'http on decimal loopback' => ['http://2130706433/callback'];
+        yield 'http with invalid port' => ['http://127.0.0.1:99999/callback'];
+        yield 'empty string' => [''];
+        yield 'integer' => [123];
+        yield 'null' => [null];
+        yield 'array' => [['https://client.example.com/callback']];
+    }
+
+    #[DataProvider('provideValidRedirectUris')]
+    public function testAcceptsValidRedirectUri(string $redirectUri): void
+    {
+        self::assertTrue((new RedirectUriValidator())->isValid($redirectUri));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideValidRedirectUris(): iterable
+    {
+        yield 'https' => ['https://claude.ai/api/mcp/auth_callback'];
+        yield 'https uppercase' => ['HTTPS://CLIENT.EXAMPLE.COM/callback'];
+        yield 'https with port' => ['https://client.example.com:8443/callback'];
+        yield 'https with query' => ['https://client.example.com/callback?tenant=1&mode=x'];
+        yield 'http on 127.0.0.1' => ['http://127.0.0.1:33418/callback'];
+        yield 'http on 127.0.0.1 without port' => ['http://127.0.0.1/callback'];
+        yield 'http on localhost' => ['http://localhost:6274/oauth/callback'];
+        yield 'http on uppercase localhost' => ['http://LOCALHOST:6274/oauth/callback'];
+        yield 'http on ipv6 loopback' => ['http://[::1]:8080/callback'];
+        yield 'private use scheme' => ['cursor://anysphere.cursor-retrieval/oauth/user-sylius/callback'];
+        yield 'vscode scheme' => ['vscode://vscode.dev/redirect'];
+        yield 'reverse domain scheme' => ['com.example.app:/oauth2redirect'];
+    }
+}

@@ -26,7 +26,10 @@ return static function (ContainerConfigurator $container): void {
     $services = $container->services();
 
     $services->set('sylius_admin_mcp_server.repository.oauth.client', OAuthClientRepository::class)
-        ->args([service('doctrine')]);
+        ->args([
+            service('doctrine'),
+            service('sylius_admin_mcp_server.oauth.redirect_uri_validator'),
+        ]);
     $services->alias(OAuthClientRepository::class, 'sylius_admin_mcp_server.repository.oauth.client');
     $services->alias(ClientRepositoryInterface::class, 'sylius_admin_mcp_server.repository.oauth.client');
 
