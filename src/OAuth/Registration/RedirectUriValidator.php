@@ -21,6 +21,7 @@ final readonly class RedirectUriValidator
         'data',
         'file',
         'filesystem',
+        'ftp',
         'javascript',
         'jar',
         'view-source',
@@ -53,7 +54,7 @@ final readonly class RedirectUriValidator
             return false;
         }
 
-        if (preg_match('/[\x00-\x20\x7F]/', $redirectUri) === 1 || str_contains($redirectUri, '#')) {
+        if (preg_match('/[\x00-\x20\x7F]/', $redirectUri) === 1 || strpbrk($redirectUri, '#\\') !== false) {
             return false;
         }
 
@@ -63,7 +64,7 @@ final readonly class RedirectUriValidator
         }
 
         $scheme = strtolower($parts['scheme']);
-        if (\in_array($scheme, self::FORBIDDEN_SCHEMES, true)) {
+        if (\in_array($scheme, self::FORBIDDEN_SCHEMES, true) || isset($parts['user']) || isset($parts['pass'])) {
             return false;
         }
 
