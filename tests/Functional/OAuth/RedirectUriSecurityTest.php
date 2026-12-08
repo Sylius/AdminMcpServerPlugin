@@ -29,6 +29,8 @@ final class RedirectUriSecurityTest extends WebTestCase
 
     private const CALLBACK_URI = 'https://client.example.com/callback';
 
+    private const DISALLOWED_HOST_URI = 'https://attacker.example.com/callback';
+
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -65,6 +67,7 @@ final class RedirectUriSecurityTest extends WebTestCase
         yield 'http on loopback lookalike' => ['http://127.0.0.1.evil.example.com/callback'];
         yield 'https without host' => ['https:/callback'];
         yield 'fragment' => ['https://client.example.com/callback#fragment'];
+        yield 'https on host outside the allowlist' => [self::DISALLOWED_HOST_URI];
         yield 'not a string' => [123];
         yield 'empty string' => [''];
     }
@@ -101,22 +104,31 @@ final class RedirectUriSecurityTest extends WebTestCase
     }
 
     /** @param list<string> $roles */
-    #[DataProvider('provideAdminRoles')]
-    public function testAuthorizeRejectsStoredClientWithJavascriptUri(array $roles): void
+    #[DataProvider('provideRejectedStoredClients')]
+    public function testAuthorizeRejectsStoredClientWithRejectedRedirectUri(string $redirectUri, array $roles): void
     {
-        $oauthClient = $this->storeClient(self::JAVASCRIPT_URI);
+        $oauthClient = $this->storeClient($redirectUri);
         $this->client->loginUser($this->createAdmin($roles), 'admin');
 
         $this->client->request('GET', $this->authorizeUrl($oauthClient));
 
-        $this->assertRejectedWithoutJavascriptUri();
+        $this->assertRejectedWithout($redirectUri);
     }
 
-    /** @return iterable<string, array{list<string>}> */
-    public static function provideAdminRoles(): iterable
+    /** @return iterable<string, array{string, list<string>}> */
+    public static function provideRejectedStoredClients(): iterable
     {
-        yield 'admin without api access' => [[AdminUserRole::ADMINISTRATION_ACCESS]];
-        yield 'admin with api access' => [[AdminUserRole::ADMINISTRATION_ACCESS, AdminUserRole::API_ACCESS]];
+        foreach (self::provideRejectedStoredRedirectUris() as $uriName => [$redirectUri]) {
+            yield $uriName . ', admin without api access' => [$redirectUri, [AdminUserRole::ADMINISTRATION_ACCESS]];
+            yield $uriName . ', admin with api access' => [$redirectUri, [AdminUserRole::ADMINISTRATION_ACCESS, AdminUserRole::API_ACCESS]];
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideRejectedStoredRedirectUris(): iterable
+    {
+        yield 'javascript' => [self::JAVASCRIPT_URI];
+        yield 'https on host outside the allowlist' => [self::DISALLOWED_HOST_URI];
     }
 
     public function testConsentRejectsStoredClientWithJavascriptUri(): void
@@ -135,18 +147,19 @@ final class RedirectUriSecurityTest extends WebTestCase
             'code_challenge_method' => 'S256',
         ]);
 
-        $this->assertRejectedWithoutJavascriptUri();
+        $this->assertRejectedWithout(self::JAVASCRIPT_URI);
     }
 
-    public function testTokenEndpointRejectsStoredClientWithJavascriptUri(): void
+    #[DataProvider('provideRejectedStoredRedirectUris')]
+    public function testTokenEndpointRejectsStoredClientWithRejectedRedirectUri(string $redirectUri): void
     {
-        $oauthClient = $this->storeClient(self::JAVASCRIPT_URI);
+        $oauthClient = $this->storeClient($redirectUri);
 
         $this->client->request('POST', '/mcp/admin/oauth/token', [
             'grant_type' => 'authorization_code',
             'client_id' => $oauthClient->getClientId(),
             'code' => 'irrelevant',
-            'redirect_uri' => self::JAVASCRIPT_URI,
+            'redirect_uri' => $redirectUri,
             'code_verifier' => str_repeat('a', 43),
         ]);
 
@@ -165,6 +178,18 @@ final class RedirectUriSecurityTest extends WebTestCase
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $content);
     }
 
+    public function testConsentPageShowsWhereTheAuthorizationCodeWillBeSent(): void
+    {
+        $this->openConsentPage($this->storeClient(self::CALLBACK_URI));
+
+        self::assertStringContainsString(self::CALLBACK_URI, $this->client->getCrawler()->filter('.card-body')->text());
+    }
+
+    public function testAnonymousClientCannotObtainAnAdminTokenThroughAForeignRedirectUri(): void
+    {
+        self::assertNull($this->obtainAccessTokenThroughForeignRedirectUri());
+    }
+
     public function testLegitimateClientIsRedirectedAfterApproval(): void
     {
         $this->openConsentPage($this->storeClient(self::CALLBACK_URI));
@@ -173,6 +198,52 @@ final class RedirectUriSecurityTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('https:\/\/client.example.com\/callback?code=', (string) $this->client->getResponse()->getContent());
+    }
+
+    private function obtainAccessTokenThroughForeignRedirectUri(): ?string
+    {
+        $this->register(['client_name' => 'Claude', 'redirect_uris' => [self::DISALLOWED_HOST_URI]]);
+        if (201 !== $this->client->getResponse()->getStatusCode()) {
+            return null;
+        }
+
+        $clientId = (string) $this->jsonResponse()['client_id'];
+        $verifier = bin2hex(random_bytes(32));
+        $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        $this->client->loginUser($this->createAdmin([AdminUserRole::ADMINISTRATION_ACCESS, AdminUserRole::API_ACCESS]), 'admin');
+        $this->client->request('GET', '/admin/mcp/oauth/authorize?' . http_build_query([
+            'response_type' => 'code',
+            'client_id' => $clientId,
+            'redirect_uri' => self::DISALLOWED_HOST_URI,
+            'code_challenge' => $codeChallenge,
+            'code_challenge_method' => 'S256',
+            'state' => 'x',
+        ]));
+        if (!$this->client->getResponse()->isSuccessful()) {
+            return null;
+        }
+
+        $this->client->submitForm('Allow');
+        $content = (string) $this->client->getResponse()->getContent();
+        if (1 !== preg_match('#\?code=([^&"\\\\]+)#', $content, $matches)) {
+            return null;
+        }
+
+        $this->client->request('POST', '/mcp/admin/oauth/token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => $clientId,
+            'code' => urldecode($matches[1]),
+            'redirect_uri' => self::DISALLOWED_HOST_URI,
+            'code_verifier' => $verifier,
+        ]);
+        if (!$this->client->getResponse()->isSuccessful()) {
+            return null;
+        }
+
+        $accessToken = $this->jsonResponse()['access_token'] ?? null;
+
+        return \is_string($accessToken) ? $accessToken : null;
     }
 
     /** @param array<string, mixed> $payload */
@@ -233,10 +304,10 @@ final class RedirectUriSecurityTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    private function assertRejectedWithoutJavascriptUri(): void
+    private function assertRejectedWithout(string $redirectUri): void
     {
         self::assertResponseStatusCodeSame(400);
-        self::assertStringNotContainsString('javascript:', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString($redirectUri, (string) $this->client->getResponse()->getContent());
     }
 
     private function authorizeUrl(OAuthClient $oauthClient): string

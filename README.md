@@ -102,6 +102,8 @@ SYLIUS_ADMIN_MCP_SERVER_OAUTH_PUBLIC_KEY=%kernel.project_dir%/config/jwt/mcp_pub
 SYLIUS_ADMIN_MCP_SERVER_OAUTH_PASSPHRASE=
 # Random hex string for OAuth token encryption - generate with: openssl rand -hex 32
 SYLIUS_ADMIN_MCP_SERVER_OAUTH_ENCRYPTION_KEY=your-32-byte-hex-key-here
+# Comma-separated hosts allowed in https OAuth redirect URIs (loopback http and private-use schemes are always allowed)
+#SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_HOSTS=claude.ai,claude.com,chatgpt.com
 ###< sylius/admin-mcp-server-plugin ###
 ```
 

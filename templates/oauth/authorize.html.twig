@@ -17,6 +17,11 @@
                     {{ 'sylius_admin_mcp_server.oauth.authorize.requesting_access'|trans({'%client_name%': client_name}) }}
                 </p>
 
+                <p class="mb-3">
+                    {{ 'sylius_admin_mcp_server.oauth.authorize.redirect_notice'|trans({}) }}
+                    <strong class="text-break">{{ redirect_uri }}</strong>
+                </p>
+
                 <div class="mb-4 d-flex align-items-center gap-2">
                     <span class="badge bg-primary">{{ scope }}</span>
                     <small class="text-muted">{{ 'sylius_admin_mcp_server.oauth.authorize.scope_label'|trans({}) }}</small>

@@ -22,7 +22,7 @@ final class RedirectUriValidatorTest extends TestCase
     #[DataProvider('provideInvalidRedirectUris')]
     public function testRejectsInvalidRedirectUri(mixed $redirectUri): void
     {
-        self::assertFalse((new RedirectUriValidator())->isValid($redirectUri));
+        self::assertFalse(self::validator()->isValid($redirectUri));
     }
 
     /** @return iterable<string, array{mixed}> */
@@ -68,12 +68,16 @@ final class RedirectUriValidatorTest extends TestCase
         yield 'integer' => [123];
         yield 'null' => [null];
         yield 'array' => [['https://client.example.com/callback']];
+        yield 'https on host outside the allowlist' => ['https://attacker.example.com/callback'];
+        yield 'https on subdomain of an allowed host' => ['https://evil.claude.ai/callback'];
+        yield 'https on allowed host used as subdomain' => ['https://claude.ai.evil.example.com/callback'];
+        yield 'https with allowed host as userinfo' => ['https://claude.ai@evil.example.com/callback'];
     }
 
     #[DataProvider('provideValidRedirectUris')]
     public function testAcceptsValidRedirectUri(string $redirectUri): void
     {
-        self::assertTrue((new RedirectUriValidator())->isValid($redirectUri));
+        self::assertTrue(self::validator()->isValid($redirectUri));
     }
 
     /** @return iterable<string, array{string}> */
@@ -91,5 +95,23 @@ final class RedirectUriValidatorTest extends TestCase
         yield 'private use scheme' => ['cursor://anysphere.cursor-retrieval/oauth/user-sylius/callback'];
         yield 'vscode scheme' => ['vscode://vscode.dev/redirect'];
         yield 'reverse domain scheme' => ['com.example.app:/oauth2redirect'];
+    }
+
+    public function testAllowedHostsAreCaseInsensitive(): void
+    {
+        self::assertTrue((new RedirectUriValidator(['Client.Example.COM']))->isValid('https://client.example.com/callback'));
+    }
+
+    public function testIgnoresBlankAllowedHostsAndSurroundingWhitespace(): void
+    {
+        $validator = new RedirectUriValidator([' client.example.com ', '']);
+
+        self::assertTrue($validator->isValid('https://client.example.com/callback'));
+        self::assertFalse($validator->isValid('https://attacker.example.com/callback'));
+    }
+
+    private static function validator(): RedirectUriValidator
+    {
+        return new RedirectUriValidator(['claude.ai', 'client.example.com']);
     }
 }

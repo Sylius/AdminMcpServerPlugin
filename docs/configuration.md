@@ -69,3 +69,16 @@ mcp:
 ```
 
 Without this, MCP clients will complete the OAuth flow successfully but fail on the first request and report "Got new credentials, but sylius rejected them on reconnect."
+
+## Allowed OAuth redirect hosts
+
+OAuth clients register themselves anonymously, so the plugin only accepts `https` redirect URIs on hosts from an allowlist. Otherwise anyone could register a client that sends the authorization code to their own server. The host must match exactly, so subdomains are not covered. Loopback `http` redirects (`localhost`, `127.0.0.1`, `[::1]`) and private-use schemes such as `cursor://` are always allowed.
+
+Set the allowlist with the `SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_HOSTS` environment variable, as a comma-separated list. The default covers the hosted clients the plugin supports out of the box:
+
+```dotenv
+# .env
+SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_HOSTS=claude.ai,claude.com,chatgpt.com
+```
+
+Setting the variable replaces the defaults, so list every host you need. A client already registered with a redirect URI outside the allowlist is rejected at the authorization and token endpoints, and it must register again.

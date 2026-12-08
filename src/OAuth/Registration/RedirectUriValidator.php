@@ -35,6 +35,18 @@ final readonly class RedirectUriValidator
         '[::1]',
     ];
 
+    /** @var list<string> */
+    private array $allowedHttpsHosts;
+
+    /** @param list<string> $allowedHttpsHosts */
+    public function __construct(array $allowedHttpsHosts)
+    {
+        $this->allowedHttpsHosts = array_values(array_filter(
+            array_map(static fn (string $host): string => strtolower(trim($host)), $allowedHttpsHosts),
+            static fn (string $host): bool => $host !== '',
+        ));
+    }
+
     public function isValid(mixed $redirectUri): bool
     {
         if (!\is_string($redirectUri)) {
@@ -58,7 +70,7 @@ final readonly class RedirectUriValidator
         $host = strtolower($parts['host'] ?? '');
 
         return match ($scheme) {
-            'https' => $host !== '',
+            'https' => \in_array($host, $this->allowedHttpsHosts, true),
             'http' => \in_array($host, self::LOOPBACK_HOSTS, true),
             default => true,
         };
