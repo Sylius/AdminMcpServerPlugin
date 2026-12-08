@@ -68,6 +68,8 @@ final class RedirectUriSecurityTest extends WebTestCase
         yield 'https without host' => ['https:/callback'];
         yield 'fragment' => ['https://client.example.com/callback#fragment'];
         yield 'https on host outside the allowlist' => [self::DISALLOWED_HOST_URI];
+        yield 'https with foreign host before a backslash' => ['https://attacker.example.com\\@claude.ai/callback'];
+        yield 'https with userinfo on an allowed host' => ['https://attacker.example.com@claude.ai/callback'];
         yield 'not a string' => [123];
         yield 'empty string' => [''];
     }

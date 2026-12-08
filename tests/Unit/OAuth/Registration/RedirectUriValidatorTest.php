@@ -72,6 +72,14 @@ final class RedirectUriValidatorTest extends TestCase
         yield 'https on subdomain of an allowed host' => ['https://evil.claude.ai/callback'];
         yield 'https on allowed host used as subdomain' => ['https://claude.ai.evil.example.com/callback'];
         yield 'https with allowed host as userinfo' => ['https://claude.ai@evil.example.com/callback'];
+        yield 'https with foreign host before a backslash' => ['https://evil.example.com\\@claude.ai/callback'];
+        yield 'https with foreign host before a backslash and a path' => ['https://evil.example.com\\path@claude.ai/callback'];
+        yield 'https with backslash in path' => ['https://claude.ai/call\\back'];
+        yield 'https with userinfo on an allowed host' => ['https://user:secret@claude.ai/callback'];
+        yield 'https with encoded slash as userinfo on an allowed host' => ['https://evil.example.com%2F@claude.ai/callback'];
+        yield 'http with foreign host before a backslash' => ['http://evil.example.com\\@localhost/callback'];
+        yield 'http with userinfo on loopback' => ['http://user@127.0.0.1:33418/callback'];
+        yield 'ftp' => ['ftp://evil.example.com/callback'];
     }
 
     #[DataProvider('provideValidRedirectUris')]
