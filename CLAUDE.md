@@ -34,8 +34,8 @@ vendor/bin/phpunit
 
 ### Code Quality
 ```bash
-# PHPStan (level max)
-vendor/bin/phpstan analyse -c phpstan.neon -l max src/
+# PHPStan (level and paths come from phpstan.neon, same as CI)
+vendor/bin/phpstan analyse
 
 # Coding standards
 vendor/bin/ecs check src/ config/

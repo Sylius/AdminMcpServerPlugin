@@ -111,7 +111,7 @@ jobs:
 
             -
                 name: Run PHPStan
-                run: vendor/bin/phpstan analyse -c phpstan.neon -l 6 src/
+                run: vendor/bin/phpstan analyse
 
             -
                 name: Run Non-unit PHPUnit tests
