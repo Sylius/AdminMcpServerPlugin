@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Setup
 ```bash
-# Install dependencies (requires PHP 8.2+, Composer)
+# Install dependencies (requires PHP 8.3+, Composer; see the README table for
+# the supported PHP / Sylius / Symfony combinations)
 composer install
 
 # Build frontend assets (requires Node.js 20+, Yarn)
