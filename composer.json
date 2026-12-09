@@ -47,9 +47,10 @@
         "symfony/intl": "^6.4 || ^7.4",
         "symfony/runtime": "^6.4 || ^7.4",
         "symfony/web-profiler-bundle": "^6.4 || ^7.4",
-        "symfony/property-info": "^7.3",
-        "symfony/type-info": ">=7.2 <7.4",
         "symfony/webpack-encore-bundle": "^2.2"
+    },
+    "conflict": {
+        "gedmo/doctrine-extensions": "<3.22.2"
     },
     "config": {
         "sort-packages": true,
