@@ -29,9 +29,6 @@ symfony server:start -d
 ```bash
 # PHPUnit tests
 vendor/bin/phpunit
-
-# Behat tests (non-JS)
-vendor/bin/behat --strict --tags="~@javascript&&~@mink:chromedriver"
 ```
 
 ### Code Quality
