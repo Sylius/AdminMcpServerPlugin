@@ -31,7 +31,10 @@ final class OAuthFlowTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
+        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        $this->entityManager = $entityManager;
     }
 
     public function testAuthorizationCodeFlowWithPkceIssuesUsableAccessToken(): void
@@ -46,7 +49,7 @@ final class OAuthFlowTest extends WebTestCase
         $token = $this->requestAccessToken([
             'grant_type' => 'authorization_code',
             'client_id' => $registration['client_id'],
-            'client_secret' => $registration['client_secret'],
+            'client_secret' => (string) $registration['client_secret'],
             'redirect_uri' => self::REDIRECT_URI,
             'code_verifier' => $codeVerifier,
             'code' => $authorizationCode,
@@ -97,7 +100,7 @@ final class OAuthFlowTest extends WebTestCase
         $token = $this->requestAccessToken([
             'grant_type' => 'authorization_code',
             'client_id' => $registration['client_id'],
-            'client_secret' => $registration['client_secret'],
+            'client_secret' => (string) $registration['client_secret'],
             'redirect_uri' => self::REDIRECT_URI,
             'code_verifier' => $codeVerifier,
             'code' => $authorizationCode,
@@ -107,8 +110,8 @@ final class OAuthFlowTest extends WebTestCase
         $refreshed = $this->requestAccessToken([
             'grant_type' => 'refresh_token',
             'client_id' => $registration['client_id'],
-            'client_secret' => $registration['client_secret'],
-            'refresh_token' => $token['payload']['refresh_token'],
+            'client_secret' => (string) $registration['client_secret'],
+            'refresh_token' => (string) $token['payload']['refresh_token'],
         ]);
 
         self::assertSame(Response::HTTP_OK, $refreshed['status'], $refreshed['body']);
@@ -151,7 +154,7 @@ final class OAuthFlowTest extends WebTestCase
         $token = $this->requestAccessToken([
             'grant_type' => 'authorization_code',
             'client_id' => $registration['client_id'],
-            'client_secret' => $registration['client_secret'],
+            'client_secret' => (string) $registration['client_secret'],
             'redirect_uri' => self::REDIRECT_URI,
             'code_verifier' => 'verifier-' . bin2hex(random_bytes(32)),
             'code' => $authorizationCode,
@@ -318,8 +321,9 @@ final class OAuthFlowTest extends WebTestCase
 
         self::assertSame('state-123', $query['state'] ?? null);
         self::assertArrayHasKey('code', $query, 'The consent page did not hand back an authorization code.');
+        self::assertIsString($query['code']);
 
-        return (string) $query['code'];
+        return $query['code'];
     }
 
     /**

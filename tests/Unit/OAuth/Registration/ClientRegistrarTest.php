@@ -8,12 +8,13 @@ use Sylius\AdminMcpServerPlugin\Entity\OAuth\OAuthClient;
 use Sylius\AdminMcpServerPlugin\OAuth\Exception\OAuthException;
 use Sylius\AdminMcpServerPlugin\OAuth\Registration\ClientRegistrar;
 use Sylius\AdminMcpServerPlugin\Repository\OAuth\OAuthClientRepository;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 final class ClientRegistrarTest extends TestCase
 {
     private ClientRegistrar $registrar;
-    private OAuthClientRepository $repository;
+    private OAuthClientRepository&MockObject $repository;
 
     protected function setUp(): void
     {
@@ -34,7 +35,6 @@ final class ClientRegistrarTest extends TestCase
 
         [$client, $secret] = $this->registrar->register($data);
 
-        self::assertInstanceOf(OAuthClient::class, $client);
         self::assertSame('Test Client', $client->getClientName());
         self::assertSame(['https://test.test/callback'], $client->getRedirectUri());
     }
@@ -59,6 +59,8 @@ final class ClientRegistrarTest extends TestCase
         $this->expectException(OAuthException::class);
         $this->expectExceptionMessage('redirect_uris must be a list of strings');
 
+        $this->repository->expects(self::never())->method('save');
+
         $this->registrar->register([
             'client_name' => 'Test Client',
         ]);
@@ -68,6 +70,8 @@ final class ClientRegistrarTest extends TestCase
     {
         $this->expectException(OAuthException::class);
         $this->expectExceptionMessage('redirect_uris must be valid URLs');
+
+        $this->repository->expects(self::never())->method('save');
 
         $this->registrar->register([
             'client_name' => 'Test Client',
@@ -80,6 +84,8 @@ final class ClientRegistrarTest extends TestCase
         $this->expectException(OAuthException::class);
         $this->expectExceptionMessage('redirect_uris must be a non-empty list of strings');
 
+        $this->repository->expects(self::never())->method('save');
+
         $this->registrar->register([
             'client_name' => 'Test Client',
             'redirect_uris' => [],
@@ -90,6 +96,8 @@ final class ClientRegistrarTest extends TestCase
     {
         $this->expectException(OAuthException::class);
         $this->expectExceptionMessage('redirect_uris must be a list of strings');
+
+        $this->repository->expects(self::never())->method('save');
 
         $this->registrar->register([
             'client_name' => 'Test Client',

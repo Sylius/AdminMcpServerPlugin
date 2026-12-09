@@ -3,6 +3,8 @@ parameters:
     reportUnmatchedIgnoredErrors: false
     paths:
         - src
+        - tests/Unit
+        - tests/Functional
 
     excludePaths:
         # Test dependencies
@@ -11,3 +13,9 @@ parameters:
     ignoreErrors:
         -
             identifier: missingType.iterableValue
+
+        # league/oauth2-server requires getIdentifier(): non-empty-string, so the
+        # property narrows what the varchar column could in principle hold.
+        -
+            identifier: doctrine.columnType
+            path: src/Entity/OAuth/OAuthClient.php

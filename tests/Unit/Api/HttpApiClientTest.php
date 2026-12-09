@@ -28,7 +28,7 @@ final class HttpApiClientTest extends TestCase
             return new MockResponse('RESPONSE_BODY');
         });
 
-        $provider = $this->createMock(TokenProviderInterface::class);
+        $provider = $this->createStub(TokenProviderInterface::class);
         $provider->method('getToken')->willReturn('tok-123');
 
         $apiClient = new HttpApiClient($client, new MockHttpClient(), $provider);
@@ -55,7 +55,7 @@ final class HttpApiClientTest extends TestCase
 
     public function testTranslatesNotAuthenticatedToToolCallException(): void
     {
-        $provider = $this->createMock(TokenProviderInterface::class);
+        $provider = $this->createStub(TokenProviderInterface::class);
         $provider->method('getToken')->willThrowException(new NotAuthenticatedException('login first'));
 
         $apiClient = new HttpApiClient(new MockHttpClient(), new MockHttpClient(), $provider);
