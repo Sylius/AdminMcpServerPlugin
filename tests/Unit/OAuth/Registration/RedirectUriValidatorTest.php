@@ -80,6 +80,11 @@ final class RedirectUriValidatorTest extends TestCase
         yield 'http with foreign host before a backslash' => ['http://evil.example.com\\@localhost/callback'];
         yield 'http with userinfo on loopback' => ['http://user@127.0.0.1:33418/callback'];
         yield 'ftp' => ['ftp://evil.example.com/callback'];
+        yield 'browser scheme wrapping an https url' => ['microsoft-edge:https://attacker.example.com/callback'];
+        yield 'browser scheme with a foreign host' => ['googlechromes://attacker.example.com/callback'];
+        yield 'private use scheme outside the allowlist' => ['vscode://vscode.dev/redirect'];
+        yield 'reverse domain scheme outside the allowlist' => ['com.attacker.app:/oauth2redirect'];
+        yield 'allowed scheme used as a prefix' => ['cursor-https://attacker.example.com/callback'];
     }
 
     #[DataProvider('provideValidRedirectUris')]
@@ -101,7 +106,7 @@ final class RedirectUriValidatorTest extends TestCase
         yield 'http on uppercase localhost' => ['http://LOCALHOST:6274/oauth/callback'];
         yield 'http on ipv6 loopback' => ['http://[::1]:8080/callback'];
         yield 'private use scheme' => ['cursor://anysphere.cursor-retrieval/oauth/user-sylius/callback'];
-        yield 'vscode scheme' => ['vscode://vscode.dev/redirect'];
+        yield 'private use scheme uppercase' => ['CURSOR://anysphere.cursor-retrieval/oauth/user-sylius/callback'];
         yield 'reverse domain scheme' => ['com.example.app:/oauth2redirect'];
     }
 
@@ -118,8 +123,41 @@ final class RedirectUriValidatorTest extends TestCase
         self::assertFalse($validator->isValid('https://attacker.example.com/callback'));
     }
 
+    public function testAllowedSchemesAreCaseInsensitive(): void
+    {
+        self::assertTrue((new RedirectUriValidator([], ['Cursor']))->isValid('cursor://anysphere.cursor-retrieval/callback'));
+    }
+
+    public function testIgnoresBlankAllowedSchemesAndSurroundingWhitespace(): void
+    {
+        $validator = new RedirectUriValidator([], [' cursor ', '']);
+
+        self::assertTrue($validator->isValid('cursor://anysphere.cursor-retrieval/callback'));
+        self::assertFalse($validator->isValid('googlechromes://attacker.example.com/callback'));
+    }
+
+    public function testRejectsEveryPrivateUseSchemeWhenNoneIsAllowed(): void
+    {
+        self::assertFalse((new RedirectUriValidator(['claude.ai'], []))->isValid('cursor://anysphere.cursor-retrieval/callback'));
+    }
+
+    #[DataProvider('provideSchemesThatCannotBeAllowed')]
+    public function testAllowlistCannotEnableADangerousOrWebScheme(string $scheme, string $redirectUri): void
+    {
+        self::assertFalse((new RedirectUriValidator(['claude.ai'], [$scheme]))->isValid($redirectUri));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function provideSchemesThatCannotBeAllowed(): iterable
+    {
+        yield 'javascript' => ['javascript', 'javascript:alert(document.domain)//'];
+        yield 'data' => ['data', 'data:text/html,<script>alert(1)</script>'];
+        yield 'https on a foreign host' => ['https', 'https://attacker.example.com/callback'];
+        yield 'http on a public host' => ['http', 'http://attacker.example.com/callback'];
+    }
+
     private static function validator(): RedirectUriValidator
     {
-        return new RedirectUriValidator(['claude.ai', 'client.example.com']);
+        return new RedirectUriValidator(['claude.ai', 'client.example.com'], ['cursor', 'com.example.app']);
     }
 }

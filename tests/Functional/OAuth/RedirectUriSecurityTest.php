@@ -31,6 +31,8 @@ final class RedirectUriSecurityTest extends WebTestCase
 
     private const DISALLOWED_HOST_URI = 'https://attacker.example.com/callback';
 
+    private const BROWSER_SCHEME_URI = 'googlechromes://attacker.example.com/callback';
+
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -70,6 +72,9 @@ final class RedirectUriSecurityTest extends WebTestCase
         yield 'https on host outside the allowlist' => [self::DISALLOWED_HOST_URI];
         yield 'https with foreign host before a backslash' => ['https://attacker.example.com\\@claude.ai/callback'];
         yield 'https with userinfo on an allowed host' => ['https://attacker.example.com@claude.ai/callback'];
+        yield 'browser scheme wrapping an https url' => ['microsoft-edge:https://attacker.example.com/callback'];
+        yield 'browser scheme with a foreign host' => [self::BROWSER_SCHEME_URI];
+        yield 'private use scheme outside the allowlist' => ['vscode://vscode.dev/redirect'];
         yield 'not a string' => [123];
         yield 'empty string' => [''];
     }
@@ -131,6 +136,7 @@ final class RedirectUriSecurityTest extends WebTestCase
     {
         yield 'javascript' => [self::JAVASCRIPT_URI];
         yield 'https on host outside the allowlist' => [self::DISALLOWED_HOST_URI];
+        yield 'scheme outside the allowlist' => [self::BROWSER_SCHEME_URI];
     }
 
     public function testConsentRejectsStoredClientWithJavascriptUri(): void
