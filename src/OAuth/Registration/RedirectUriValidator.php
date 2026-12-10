@@ -39,13 +39,17 @@ final readonly class RedirectUriValidator
     /** @var list<string> */
     private array $allowedHttpsHosts;
 
-    /** @param list<string> $allowedHttpsHosts */
-    public function __construct(array $allowedHttpsHosts)
+    /** @var list<string> */
+    private array $allowedPrivateUseSchemes;
+
+    /**
+     * @param list<string> $allowedHttpsHosts
+     * @param list<string> $allowedPrivateUseSchemes
+     */
+    public function __construct(array $allowedHttpsHosts, array $allowedPrivateUseSchemes = [])
     {
-        $this->allowedHttpsHosts = array_values(array_filter(
-            array_map(static fn (string $host): string => strtolower(trim($host)), $allowedHttpsHosts),
-            static fn (string $host): bool => $host !== '',
-        ));
+        $this->allowedHttpsHosts = self::normalize($allowedHttpsHosts);
+        $this->allowedPrivateUseSchemes = self::normalize($allowedPrivateUseSchemes);
     }
 
     public function isValid(mixed $redirectUri): bool
@@ -73,7 +77,20 @@ final readonly class RedirectUriValidator
         return match ($scheme) {
             'https' => \in_array($host, $this->allowedHttpsHosts, true),
             'http' => \in_array($host, self::LOOPBACK_HOSTS, true),
-            default => true,
+            default => \in_array($scheme, $this->allowedPrivateUseSchemes, true),
         };
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private static function normalize(array $values): array
+    {
+        return array_values(array_filter(
+            array_map(static fn (string $value): string => strtolower(trim($value)), $values),
+            static fn (string $value): bool => $value !== '',
+        ));
     }
 }

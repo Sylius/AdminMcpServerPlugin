@@ -8,10 +8,12 @@ parameters:
     env(SYLIUS_ADMIN_MCP_SERVER_API_PASSWORD): 'sylius-api'
     env(SYLIUS_ADMIN_MCP_SERVER_VERIFY_SSL): 'true'
     env(SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_HOSTS): 'claude.ai,claude.com,chatgpt.com'
+    env(SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_SCHEMES): 'cursor'
     sylius_admin_mcp_server.api.base_uri: '%env(SYLIUS_ADMIN_MCP_SERVER_API_URL)%'
     sylius_admin_mcp_server.api.email: '%env(SYLIUS_ADMIN_MCP_SERVER_API_EMAIL)%'
     sylius_admin_mcp_server.api.password: '%env(SYLIUS_ADMIN_MCP_SERVER_API_PASSWORD)%'
     sylius_admin_mcp_server.oauth.allowed_redirect_hosts: '%env(csv:SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_HOSTS)%'
+    sylius_admin_mcp_server.oauth.allowed_redirect_schemes: '%env(csv:SYLIUS_ADMIN_MCP_SERVER_OAUTH_ALLOWED_REDIRECT_SCHEMES)%'
 
 framework:
     http_client:
