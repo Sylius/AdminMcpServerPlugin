@@ -59,7 +59,7 @@ final readonly class AuthorizationController
         $user = $this->security->getUser();
         if (!$user instanceof AdminUserInterface) {
             return new RedirectResponse(
-                $this->urlGenerator->generate('sylius_admin_security_login', ['_target_path' => $request->getUri()]),
+                $this->urlGenerator->generate('sylius_admin_login', ['_target_path' => $request->getUri()]),
             );
         }
 
@@ -120,7 +120,7 @@ final readonly class AuthorizationController
 
         $user = $this->security->getUser();
         if (!$user instanceof AdminUserInterface) {
-            return new RedirectResponse($this->urlGenerator->generate('sylius_admin_security_login'));
+            return new RedirectResponse($this->urlGenerator->generate('sylius_admin_login'));
         }
 
         $clientName = $authRequest->getClient()->getName();
