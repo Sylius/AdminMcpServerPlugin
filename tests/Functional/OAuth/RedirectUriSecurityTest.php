@@ -187,6 +187,29 @@ final class RedirectUriSecurityTest extends WebTestCase
         self::assertStringContainsString(self::CALLBACK_URI, $this->client->getCrawler()->filter('.card-body')->text());
     }
 
+    public function testConsentPageShowsTheRegisteredRedirectUriWhenTheRequestOmitsIt(): void
+    {
+        $this->openConsentPage($this->storeClient(self::CALLBACK_URI), false);
+
+        self::assertStringContainsString(self::CALLBACK_URI, $this->client->getCrawler()->filter('.card-body')->text());
+
+        $this->client->submitForm('Allow');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('https:\/\/client.example.com\/callback?code=', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testAdminWithoutApiAccessIsSentBackToTheRegisteredRedirectUriWhenTheRequestOmitsIt(): void
+    {
+        $oauthClient = $this->storeClient(self::CALLBACK_URI);
+        $this->client->loginUser($this->createAdmin([AdminUserRole::ADMINISTRATION_ACCESS]), 'admin');
+
+        $this->client->request('GET', $this->authorizeUrl($oauthClient, false));
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('https:\/\/client.example.com\/callback?error=access_denied', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testAnonymousClientCannotObtainAnAdminTokenThroughAForeignRedirectUri(): void
     {
         self::assertNull($this->obtainAccessTokenThroughForeignRedirectUri());
@@ -299,10 +322,10 @@ final class RedirectUriSecurityTest extends WebTestCase
         return $admin;
     }
 
-    private function openConsentPage(OAuthClient $oauthClient): void
+    private function openConsentPage(OAuthClient $oauthClient, bool $withRedirectUri = true): void
     {
         $this->client->loginUser($this->createAdmin([AdminUserRole::ADMINISTRATION_ACCESS, AdminUserRole::API_ACCESS]), 'admin');
-        $this->client->request('GET', $this->authorizeUrl($oauthClient));
+        $this->client->request('GET', $this->authorizeUrl($oauthClient, $withRedirectUri));
         self::assertResponseIsSuccessful();
     }
 
@@ -312,12 +335,12 @@ final class RedirectUriSecurityTest extends WebTestCase
         self::assertStringNotContainsString($redirectUri, (string) $this->client->getResponse()->getContent());
     }
 
-    private function authorizeUrl(OAuthClient $oauthClient): string
+    private function authorizeUrl(OAuthClient $oauthClient, bool $withRedirectUri = true): string
     {
         return '/admin/mcp/oauth/authorize?' . http_build_query([
             'response_type' => 'code',
             'client_id' => $oauthClient->getClientId(),
-            'redirect_uri' => $oauthClient->getRedirectUri()[0],
+            'redirect_uri' => $withRedirectUri ? $oauthClient->getRedirectUri()[0] : null,
             'code_challenge' => self::CODE_CHALLENGE,
             'code_challenge_method' => 'S256',
             'state' => 'x',
