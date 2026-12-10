@@ -27,6 +27,7 @@ CRITICAL FOR TRANSLATIONS: When the body includes translations, existing locale 
 
 NOTE: slug does NOT auto-update when you change the name; update it separately if needed.
 NOTE: to assign/remove product categories (taxons) use create_product_taxon / delete_product_taxon instead.
+NOTE: leave "attributes" out of the body unless you change them; fields you omit stay unchanged. To set or remove one attribute value use set_product_attribute_value / remove_product_attribute_value.
 DESC,
 )]
 final readonly class Update

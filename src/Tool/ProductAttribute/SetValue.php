@@ -69,11 +69,7 @@ final readonly class SetValue
                 $updated[] = $entry;
                 $found = true;
             } else {
-                $entry = ['attribute' => $attr['attribute'], 'localeCode' => $attr['localeCode'], 'value' => $attr['value']];
-                if (isset($attr['@id'])) {
-                    $entry['@id'] = $attr['@id'];
-                }
-                $updated[] = $entry;
+                $updated[] = $attr['@id'] ?? ['attribute' => $attr['attribute'], 'localeCode' => $attr['localeCode'], 'value' => $attr['value']];
             }
         }
 

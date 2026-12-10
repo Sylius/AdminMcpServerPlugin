@@ -17,6 +17,7 @@ use Sylius\AdminMcpServerPlugin\Api\ApiClientInterface;
 use Sylius\AdminMcpServerPlugin\Api\AuthenticatorInterface;
 use Sylius\AdminMcpServerPlugin\Api\HttpApiClient;
 use Sylius\AdminMcpServerPlugin\Api\HttpAuthenticator;
+use Sylius\AdminMcpServerPlugin\Api\SelectAttributeValueKeysApiClient;
 
 return static function (ContainerConfigurator $container): void {
     $services = $container->services();
@@ -32,6 +33,10 @@ return static function (ContainerConfigurator $container): void {
             service('sylius_admin_mcp_server.http_client.api_merge_patch'),
             service('sylius_admin_mcp_server.provider.token'),
         ]);
+
+    $services->set('sylius_admin_mcp_server.client.api.select_attribute_value_keys', SelectAttributeValueKeysApiClient::class)
+        ->decorate('sylius_admin_mcp_server.client.api')
+        ->args([service('.inner')]);
 
     $services->alias(ApiClientInterface::class, 'sylius_admin_mcp_server.client.api');
 };

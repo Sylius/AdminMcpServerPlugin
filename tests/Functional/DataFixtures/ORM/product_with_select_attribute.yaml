@@ -1,0 +1,75 @@
+Sylius\Component\Product\Model\ProductAttribute:
+    attribute_color:
+        fallbackLocale: en_US
+        currentLocale: en_US
+        code: 'color'
+        name: 'Color'
+        type: 'select'
+        storage_type: 'json'
+        configuration:
+            multiple: false
+            min: null
+            max: null
+            choices:
+                black:
+                    fr_FR: 'Noir'
+                    en_US: 'Black'
+                red:
+                    fr_FR: 'Rouge'
+                    en_US: 'Red'
+        translatable: true
+    attribute_material:
+        fallbackLocale: en_US
+        currentLocale: en_US
+        code: 'material'
+        name: 'Material'
+        type: 'text'
+        storage_type: 'text'
+        configuration: []
+        translatable: true
+
+Sylius\Component\Core\Model\Product:
+    product_tshirt:
+        fallbackLocale: en_US
+        currentLocale: en_US
+        code: 'TSHIRT_BLACK'
+        channels: ['@channel_web']
+
+Sylius\Component\Core\Model\ProductTranslation:
+    product_tshirt_translation:
+        locale: en_US
+        name: 'Black T-shirt'
+        slug: 'black-t-shirt'
+        translatable: '@product_tshirt'
+
+Sylius\Component\Core\Model\ProductVariant:
+    product_tshirt_variant:
+        code: 'TSHIRT_BLACK_VARIANT'
+        product: '@product_tshirt'
+        fallbackLocale: en_US
+        currentLocale: en_US
+        channelPricings:
+            WEB: '@product_tshirt_variant_pricing'
+
+Sylius\Component\Product\Model\ProductVariantTranslation:
+    product_tshirt_variant_translation:
+        locale: en_US
+        name: 'Black T-shirt'
+        translatable: '@product_tshirt_variant'
+
+Sylius\Component\Core\Model\ChannelPricing:
+    product_tshirt_variant_pricing:
+        channelCode: 'WEB'
+        price: 1000
+
+Sylius\Component\Product\Model\ProductAttributeValue:
+    product_tshirt_color:
+        subject: '@product_tshirt'
+        attribute: '@attribute_color'
+        localeCode: 'en_US'
+        value: ['black']
+    product_tshirt_material:
+        subject: '@product_tshirt'
+        attribute: '@attribute_material'
+        localeCode: 'en_US'
+        value: 'Cotton'

@@ -1,0 +1,23 @@
+Sylius\Component\Core\Model\Channel:
+    channel_web:
+        code: 'WEB'
+        name: 'Web Channel'
+        hostname: 'localhost'
+        baseCurrency: '@currency_usd'
+        defaultLocale: '@locale_en'
+        locales: ['@locale_en']
+        currencies: ['@currency_usd']
+        enabled: true
+        taxCalculationStrategy: 'order_items_based'
+        channelPriceHistoryConfig: '@channel_web_price_history_config'
+
+Sylius\Component\Core\Model\ChannelPriceHistoryConfig:
+    channel_web_price_history_config: ~
+
+Sylius\Component\Currency\Model\Currency:
+    currency_usd:
+        code: 'USD'
+
+Sylius\Component\Locale\Model\Locale:
+    locale_en:
+        code: 'en_US'
