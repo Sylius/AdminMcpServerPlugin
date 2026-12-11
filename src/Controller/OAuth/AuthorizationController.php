@@ -52,8 +52,11 @@ final readonly class AuthorizationController
 
         try {
             $authRequest = $this->authorizationServer->validateAuthorizationRequest($psrRequest);
-        } catch (OAuthServerException $e) {
-            return new Response($e->getMessage(), Response::HTTP_BAD_REQUEST);
+        } catch (OAuthServerException) {
+            return $this->renderError(
+                'sylius_admin_mcp_server.oauth.error.invalid_request',
+                status: Response::HTTP_BAD_REQUEST,
+            );
         }
 
         $user = $this->security->getUser();
@@ -95,7 +98,10 @@ final readonly class AuthorizationController
     private function handleConsent(Request $request): Response
     {
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('oauth_authorize', $request->request->getString('_csrf_token')))) {
-            return new Response('Invalid CSRF token.', Response::HTTP_FORBIDDEN);
+            return $this->renderError(
+                'sylius_admin_mcp_server.oauth.error.invalid_csrf_token',
+                status: Response::HTTP_FORBIDDEN,
+            );
         }
 
         $approve = $request->request->getString('approve');
@@ -114,8 +120,11 @@ final readonly class AuthorizationController
 
         try {
             $authRequest = $this->authorizationServer->validateAuthorizationRequest($psrRequest);
-        } catch (OAuthServerException $e) {
-            return new Response($e->getMessage(), Response::HTTP_BAD_REQUEST);
+        } catch (OAuthServerException) {
+            return $this->renderError(
+                'sylius_admin_mcp_server.oauth.error.invalid_request',
+                status: Response::HTTP_BAD_REQUEST,
+            );
         }
 
         $user = $this->security->getUser();
@@ -133,7 +142,16 @@ final readonly class AuthorizationController
             );
         }
 
-        $authRequest->setUser(new UserEntity($user->getEmail() ?? ''));
+        $email = $user->getEmail();
+        if ($email === null || $email === '') {
+            return $this->renderError(
+                'sylius_admin_mcp_server.oauth.error.no_email_address',
+                $authRequest->getRedirectUri() . '?error=server_error&error_description=Admin+user+has+no+e-mail+address',
+                $clientName,
+            );
+        }
+
+        $authRequest->setUser(new UserEntity($email));
         $authRequest->setAuthorizationApproved($approve === '1');
 
         try {
@@ -159,14 +177,20 @@ final readonly class AuthorizationController
         );
     }
 
-    private function renderError(string $messageKey, string $redirectUrl, string $clientName = ''): Response
-    {
+    private function renderError(
+        string $messageKey,
+        ?string $redirectUrl = null,
+        string $clientName = '',
+        int $status = Response::HTTP_OK,
+    ): Response {
+        $context = ['message' => $messageKey, 'client_name' => $clientName];
+        if ($redirectUrl !== null) {
+            $context['redirect_url'] = $redirectUrl;
+        }
+
         return new Response(
-            $this->twig->render('@SyliusAdminMcpServer/oauth/error.html.twig', [
-                'message' => $messageKey,
-                'redirect_url' => $redirectUrl,
-                'client_name' => $clientName,
-            ]),
+            $this->twig->render('@SyliusAdminMcpServer/oauth/error.html.twig', $context),
+            $status,
         );
     }
 }

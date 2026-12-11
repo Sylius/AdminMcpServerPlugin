@@ -17,12 +17,18 @@ final class HttpApiClientTest extends TestCase
     public function testAttachesBearerTokenAndReturnsBody(): void
     {
         $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
-            self::assertContains('Authorization: Bearer tok-123', $options['headers']);
+            $headers = $options['headers'] ?? null;
+
+            if (!is_iterable($headers)) {
+                self::fail('The request was sent without headers.');
+            }
+
+            self::assertContains('Authorization: Bearer tok-123', $headers);
 
             return new MockResponse('RESPONSE_BODY');
         });
 
-        $provider = $this->createMock(TokenProviderInterface::class);
+        $provider = $this->createStub(TokenProviderInterface::class);
         $provider->method('getToken')->willReturn('tok-123');
 
         $apiClient = new HttpApiClient($client, new MockHttpClient(), $provider);
@@ -49,7 +55,7 @@ final class HttpApiClientTest extends TestCase
 
     public function testTranslatesNotAuthenticatedToToolCallException(): void
     {
-        $provider = $this->createMock(TokenProviderInterface::class);
+        $provider = $this->createStub(TokenProviderInterface::class);
         $provider->method('getToken')->willThrowException(new NotAuthenticatedException('login first'));
 
         $apiClient = new HttpApiClient(new MockHttpClient(), new MockHttpClient(), $provider);

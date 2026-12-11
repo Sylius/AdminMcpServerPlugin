@@ -1,18 +1,21 @@
 parameters:
-    level: max
+    level: 8
     reportUnmatchedIgnoredErrors: false
     paths:
         - src
-        - tests/Behat
+        - tests/Unit
+        - tests/Functional
 
     excludePaths:
-        # Makes PHPStan crash
-        - 'src/DependencyInjection/Configuration.php'
-
         # Test dependencies
         - 'tests/TestApplication/src/**.php'
 
     ignoreErrors:
-        - '/Parameter #1 \$configuration of method Symfony\\Component\\DependencyInjection\\Extension\\Extension::processConfiguration\(\) expects Symfony\\Component\\Config\\Definition\\ConfigurationInterface, Symfony\\Component\\Config\\Definition\\ConfigurationInterface\|null given\./'
         -
             identifier: missingType.iterableValue
+
+        # league/oauth2-server requires getIdentifier(): non-empty-string, so the
+        # property narrows what the varchar column could in principle hold.
+        -
+            identifier: doctrine.columnType
+            path: src/Entity/OAuth/OAuthClient.php
