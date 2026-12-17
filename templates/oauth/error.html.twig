@@ -29,7 +29,7 @@
                 </h4>
 
                 <p class="text-muted mb-4">
-                    {{ message|trans({'%client_name%': client_name|default('')})|raw }}
+                    {{ message|trans({'%client_name%': client_name|default('')|e})|raw }}
                 </p>
 
                 {% if redirect_url is defined %}

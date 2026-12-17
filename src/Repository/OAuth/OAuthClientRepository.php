@@ -18,12 +18,15 @@ use Doctrine\Persistence\ManagerRegistry;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use Sylius\AdminMcpServerPlugin\Entity\OAuth\OAuthClient;
+use Sylius\AdminMcpServerPlugin\OAuth\Registration\RedirectUriValidator;
 
 /** @extends ServiceEntityRepository<OAuthClient> */
 final class OAuthClientRepository extends ServiceEntityRepository implements ClientRepositoryInterface
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly RedirectUriValidator $redirectUriValidator,
+    ) {
         parent::__construct($registry, OAuthClient::class);
     }
 
@@ -40,12 +43,12 @@ final class OAuthClientRepository extends ServiceEntityRepository implements Cli
 
     public function getClientEntity(string $clientIdentifier): ?ClientEntityInterface
     {
-        return $this->findByClientId($clientIdentifier);
+        return $this->findUsableClient($clientIdentifier);
     }
 
     public function validateClient(string $clientIdentifier, #[\SensitiveParameter] ?string $clientSecret, ?string $grantType): bool
     {
-        $client = $this->findByClientId($clientIdentifier);
+        $client = $this->findUsableClient($clientIdentifier);
 
         if ($client === null) {
             return false;
@@ -64,5 +67,21 @@ final class OAuthClientRepository extends ServiceEntityRepository implements Cli
         }
 
         return $client->verifySecret($clientSecret);
+    }
+
+    private function findUsableClient(string $clientIdentifier): ?OAuthClient
+    {
+        $client = $this->findByClientId($clientIdentifier);
+        if ($client === null) {
+            return null;
+        }
+
+        foreach ($client->getRedirectUri() as $redirectUri) {
+            if (!$this->redirectUriValidator->isValid($redirectUri)) {
+                return null;
+            }
+        }
+
+        return $client;
     }
 }

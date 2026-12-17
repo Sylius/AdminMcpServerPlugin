@@ -21,6 +21,7 @@ final readonly class ClientRegistrar
 {
     public function __construct(
         private OAuthClientRepository $clientRepository,
+        private RedirectUriValidator $redirectUriValidator,
     ) {
     }
 
@@ -34,6 +35,12 @@ final readonly class ClientRegistrar
         $redirectUris = $data['redirect_uris'] ?? null;
         if (!\is_array($redirectUris) || $redirectUris === []) {
             throw new OAuthException('invalid_client_metadata', 'redirect_uris is required');
+        }
+
+        foreach ($redirectUris as $redirectUri) {
+            if (!$this->redirectUriValidator->isValid($redirectUri)) {
+                throw new OAuthException('invalid_redirect_uri', 'redirect_uris contains an invalid redirect URI');
+            }
         }
 
         $clientName = \is_string($data['client_name'] ?? null) ? $data['client_name'] : 'MCP Client';
