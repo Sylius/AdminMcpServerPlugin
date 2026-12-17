@@ -14,7 +14,7 @@ sylius_admin_mcp_server_oauth_register:
     methods: [POST]
 
 sylius_admin_mcp_server_oauth_authorize:
-    path: /admin/mcp/oauth/authorize
+    path: /%sylius_admin.path_name%/mcp/oauth/authorize
     controller: Sylius\AdminMcpServerPlugin\Controller\OAuth\AuthorizationController::authorize
     methods: [GET, POST]
 
