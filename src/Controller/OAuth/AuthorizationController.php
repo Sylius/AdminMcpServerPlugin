@@ -15,6 +15,7 @@ namespace Sylius\AdminMcpServerPlugin\Controller\OAuth;
 
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\RequestTypes\AuthorizationRequestInterface;
 use Nyholm\Psr7\Response as Psr7Response;
 use Nyholm\Psr7\ServerRequest;
 use Sylius\AdminMcpServerPlugin\OAuth\UserEntity;
@@ -68,7 +69,7 @@ final readonly class AuthorizationController
         if (!\in_array('ROLE_API_ACCESS', $user->getRoles(), true)) {
             return $this->renderError(
                 'sylius_admin_mcp_server.oauth.error.no_api_access',
-                $authRequest->getRedirectUri() . '?error=access_denied&error_description=User+does+not+have+API+access',
+                $this->resolveRedirectUri($authRequest) . '?error=access_denied&error_description=User+does+not+have+API+access',
                 $clientName,
             );
         }
@@ -84,6 +85,7 @@ final readonly class AuthorizationController
                 'scope' => $scopeIdentifiers,
                 'client_id' => $request->query->getString('client_id'),
                 'redirect_uri' => $request->query->getString('redirect_uri'),
+                'resolved_redirect_uri' => $this->resolveRedirectUri($authRequest),
                 'state' => $request->query->getString('state'),
                 'code_challenge' => $request->query->getString('code_challenge'),
                 'code_challenge_method' => $request->query->getString('code_challenge_method'),
@@ -128,7 +130,7 @@ final readonly class AuthorizationController
         if (!\in_array('ROLE_API_ACCESS', $user->getRoles(), true)) {
             return $this->renderError(
                 'sylius_admin_mcp_server.oauth.error.no_api_access',
-                $authRequest->getRedirectUri() . '?error=access_denied&error_description=User+does+not+have+API+access',
+                $this->resolveRedirectUri($authRequest) . '?error=access_denied&error_description=User+does+not+have+API+access',
                 $clientName,
             );
         }
@@ -147,6 +149,18 @@ final readonly class AuthorizationController
         $redirectUrl = $psrResponse->getHeaderLine('Location');
 
         return $this->renderSuccess($redirectUrl, $clientName);
+    }
+
+    private function resolveRedirectUri(AuthorizationRequestInterface $authRequest): string
+    {
+        $redirectUri = $authRequest->getRedirectUri();
+        if ($redirectUri !== null) {
+            return $redirectUri;
+        }
+
+        $registeredRedirectUri = $authRequest->getClient()->getRedirectUri();
+
+        return \is_array($registeredRedirectUri) ? ($registeredRedirectUri[0] ?? '') : $registeredRedirectUri;
     }
 
     private function renderSuccess(string $redirectUrl, string $clientName = ''): Response

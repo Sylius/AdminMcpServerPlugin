@@ -26,7 +26,11 @@ return static function (ContainerConfigurator $container): void {
             service('sylius_admin_mcp_server.oauth.redirect_uri_validator'),
         ]);
 
-    $services->set('sylius_admin_mcp_server.oauth.redirect_uri_validator', RedirectUriValidator::class);
+    $services->set('sylius_admin_mcp_server.oauth.redirect_uri_validator', RedirectUriValidator::class)
+        ->args([
+            param('sylius_admin_mcp_server.oauth.allowed_redirect_hosts'),
+            param('sylius_admin_mcp_server.oauth.allowed_redirect_schemes'),
+        ]);
 
     $services->set('sylius_admin_mcp_server.oauth.metadata_provider', OAuthServerMetadataProvider::class)
         ->args([service('router')]);
