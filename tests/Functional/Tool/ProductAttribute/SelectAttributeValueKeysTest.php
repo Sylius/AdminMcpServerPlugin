@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tests\Sylius\AdminMcpServerPlugin\Functional\Tool\ProductAttribute;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Mcp\Exception\ToolCallException;
 use Sylius\AdminMcpServerPlugin\Api\ApiClientInterface;
 use Sylius\AdminMcpServerPlugin\Api\SelectAttributeValueKeysApiClient;
@@ -45,6 +46,8 @@ final class SelectAttributeValueKeysTest extends FunctionalTestCase
             'product_with_select_attribute.yaml',
         ]);
 
+        self::assertInstanceOf(AdminUserInterface::class, $fixtures['admin']);
+
         $this->adminUser = $fixtures['admin'];
     }
 
@@ -56,7 +59,7 @@ final class SelectAttributeValueKeysTest extends FunctionalTestCase
         self::assertSame('100 % Baumwolle', $this->storedValue(self::MATERIAL_CODE, 'de_DE'));
         self::assertSame('Cotton', $this->storedValue(self::MATERIAL_CODE, 'en_US'));
 
-        $this->client->request('GET', '/en_US/products/black-t-shirt');
+        $this->client()->request('GET', '/en_US/products/black-t-shirt');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Black');
@@ -90,9 +93,19 @@ final class SelectAttributeValueKeysTest extends FunctionalTestCase
 
     private function apiClient(): ApiClientInterface
     {
-        $token = self::getContainer()->get('lexik_jwt_authentication.jwt_manager')->create($this->adminUser);
+        $jwtManager = self::getContainer()->get('lexik_jwt_authentication.jwt_manager');
+        self::assertInstanceOf(JWTTokenManagerInterface::class, $jwtManager);
 
-        return new SelectAttributeValueKeysApiClient(new KernelBrowserApiClient($this->client, $token));
+        $token = $jwtManager->create($this->adminUser);
+
+        return new SelectAttributeValueKeysApiClient(new KernelBrowserApiClient($this->client(), $token));
+    }
+
+    private function client(): KernelBrowser
+    {
+        self::assertNotNull($this->client);
+
+        return $this->client;
     }
 
     private function storedValue(string $attributeCode, string $localeCode): mixed
@@ -114,7 +127,10 @@ final class SelectAttributeValueKeysTest extends FunctionalTestCase
 
     private function entityManager(): EntityManagerInterface
     {
-        return self::getContainer()->get('doctrine.orm.entity_manager');
+        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        return $entityManager;
     }
 }
 

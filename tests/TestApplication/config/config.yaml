@@ -1,7 +1,6 @@
 imports:
     - { resource: "@SyliusAdminMcpServerPlugin/config/config.yaml" }
     - { resource: "services.php" }
-    - { resource: "services_test.php" }
 
 twig:
     paths:

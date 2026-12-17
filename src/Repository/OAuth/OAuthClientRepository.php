@@ -21,7 +21,7 @@ use Sylius\AdminMcpServerPlugin\Entity\OAuth\OAuthClient;
 use Sylius\AdminMcpServerPlugin\OAuth\Registration\RedirectUriValidator;
 
 /** @extends ServiceEntityRepository<OAuthClient> */
-final class OAuthClientRepository extends ServiceEntityRepository implements ClientRepositoryInterface
+class OAuthClientRepository extends ServiceEntityRepository implements ClientRepositoryInterface
 {
     public function __construct(
         ManagerRegistry $registry,

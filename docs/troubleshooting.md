@@ -22,7 +22,11 @@ Requires Node.js 20+. If using nvm: `nvm use 20`.
 
 ## "Cannot create union with both object and class type" during cache warmup
 
-The `symfony/type-info` patch is not applied. See [Installation Step 1](../README.md#step-1--add-the-plugin-via-composer) for patch instructions.
+Raised by `gedmo/doctrine-extensions` below `3.22.2`, whose
+`@phpstan-template T of Loggable|object` annotation `symfony/type-info` cannot
+resolve while API Platform loads its routes (upstream: api-platform/core#8312).
+The plugin conflicts with those versions, so `composer update
+gedmo/doctrine-extensions` to `3.22.2` or newer resolves it.
 
 ## Plugin migration not running / not visible
 
